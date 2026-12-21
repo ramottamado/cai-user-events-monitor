@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User Events Monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="static/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="static/app.css">
+</head>
+<body class="bg-body-tertiary">
+<nav class="navbar bg-body border-bottom px-3 py-1">
+  <span class="navbar-brand fs-6 fw-semibold mb-0">User Events Monitor</span>
+  <span class="small text-body-secondary text-truncate me-auto" id="dbinfo"></span>
+  <span class="small text-body-secondary" id="whoami"></span>
+</nav>
+
+<main class="container-fluid py-3">
+  <form id="filters" class="card mb-3" autocomplete="off">
+    <div class="card-body py-2">
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-3 col-xl">
+          <label class="form-label small mb-0" for="f-event">Event</label>
+          <select id="f-event" name="event" class="form-select form-select-sm"><option value="">All events</option></select>
+        </div>
+        <div class="pii-filter col-6 col-md-3 col-xl">
+          <span class="form-label small mb-0 d-block" id="f-users-label">Users</span>
+          <details class="user-picker" id="f-users">
+            <summary class="form-select form-select-sm" id="f-users-btn" aria-labelledby="f-users-label f-users-btn">All users</summary>
+            <div class="user-picker-panel card shadow-sm">
+              <div class="p-2 border-bottom">
+                <input type="search" id="f-users-search" class="form-control form-control-sm" placeholder="Search users..." aria-label="Search users">
+              </div>
+              <div class="user-picker-list" id="f-users-list" role="group" aria-labelledby="f-users-label"></div>
+              <div class="px-2 py-1 border-top d-flex align-items-center small">
+                <button type="button" class="btn btn-link btn-sm p-0" id="f-users-clear">Clear</button>
+                <span class="ms-auto text-body-secondary" id="f-users-count"></span>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="pii-filter col-6 col-md-2 col-xl">
+          <label class="form-label small mb-0" for="f-ip">IP address</label>
+          <input id="f-ip" name="ip" type="search" class="form-control form-control-sm" placeholder="contains...">
+        </div>
+        <div class="pii-filter col-6 col-md-3 col-xl">
+          <label class="form-label small mb-0" for="f-ua">User agent</label>
+          <input id="f-ua" name="ua" type="search" class="form-control form-control-sm" placeholder="contains...">
+        </div>
+        <div class="col-6 col-md-2 col-xl-auto">
+          <label class="form-label small mb-0" for="f-range">Range</label>
+          <select id="f-range" name="range" class="form-select form-select-sm">
+            <option value="">Custom dates</option>
+            <option value="24h">Last 24 hours</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+            <option value="1y">Last 1 year</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2 col-xl-auto">
+          <label class="form-label small mb-0" for="f-from" title="At most 366 days from From to To">From (<span id="tz-from">UTC</span>)</label>
+          <input id="f-from" name="from" type="date" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2 col-xl-auto">
+          <label class="form-label small mb-0" for="f-to">To (<span id="tz-to">UTC</span>)</label>
+          <input id="f-to" name="to" type="date" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-12 col-xl-auto d-flex gap-2">
+          <button type="submit" class="btn btn-primary btn-sm flex-fill">Apply</button>
+          <button type="button" id="reset" class="btn btn-outline-secondary btn-sm flex-fill">Reset</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div id="error" class="alert alert-danger py-2" role="alert" hidden></div>
+  <div id="pii-note" class="alert alert-secondary py-2 small" role="status" hidden>
+    Personal data is hidden: usernames show as user numbers, and names, IP addresses, user agents and
+    description text are masked. Filtering by user, IP address or user agent is off.
+    Ask the app's owner to add you to <code>UE_PII_USERS</code> if you need them.
+  </div>
+
+  <section class="row g-3 mb-3" aria-label="Summary">
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header py-2 d-flex align-items-baseline gap-2">
+          <span class="fw-semibold" id="timeline-title">Events per day</span>
+          <span class="small text-body-secondary" id="range-label"></span>
+          <span class="ms-auto fs-5 fw-semibold" id="total-count"></span>
+        </div>
+        <div class="card-body"><div class="chart-box"><canvas id="chart-days" aria-label="Events per day" role="img"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card h-100">
+        <div class="card-header py-2 fw-semibold">Top events</div>
+        <div class="card-body"><div class="chart-box"><canvas id="chart-events" aria-label="Top events" role="img"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="card h-100">
+        <div class="card-header py-2 fw-semibold">Top users</div>
+        <div class="card-body p-0">
+          <table class="table table-sm table-hover mb-0 small">
+            <thead><tr><th class="ps-3">User</th><th class="text-end pe-3">Events</th></tr></thead>
+            <tbody id="top-users"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Events">
+    <div class="card-header py-2 d-flex align-items-center gap-2 flex-wrap">
+      <span class="fw-semibold">Events</span>
+      <span class="small text-body-secondary" id="page-info"></span>
+      <span class="small text-warning-emphasis" id="page-cap" hidden></span>
+      <span class="spinner-border spinner-border-sm text-secondary" id="loading" role="status" hidden></span>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <label class="small text-body-secondary" for="size">Rows</label>
+        <select id="size" class="form-select form-select-sm w-auto">
+          <option>25</option><option selected>50</option><option>100</option><option>200</option>
+        </select>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn btn-outline-secondary" id="prev">&lsaquo; Newer</button>
+          <button type="button" class="btn btn-outline-secondary" id="next">Older &rsaquo;</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-top mb-0 events-table">
+        <thead class="table-light">
+          <tr><th>Time (<span id="tz-time">UTC</span>)</th><th>Event</th><th>User</th><th>IP address</th><th>User agent</th><th>Description</th></tr>
+        </thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="static/vendor/chart.umd.min.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

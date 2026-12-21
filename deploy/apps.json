@@ -1,0 +1,22 @@
+{
+  "runtime_match": "pbj-workbench-python3.12-standard",
+  "apps": [
+    {
+      "name": "User Events Monitor",
+      "subdomain": "events-monitor",
+      "script": "apps/events-monitor/launcher.py",
+      "cpu": 1,
+      "memory": 2,
+      "description": "Read-only browser for Cloudera AI user events. Project collaborators only (CAI login).",
+      "bypass_authentication": false,
+      "env": {
+        "PG_HOST": "${PG_HOST:-db.cai.svc.cluster.local}",
+        "PG_PORT": "${PG_PORT:-5432}",
+        "PG_DATABASE": "${PG_DATABASE:-sense}",
+        "PG_USER": "${PG_USER:-sense}",
+        "PG_SSLMODE": "${PG_SSLMODE:-disable}",
+        "CDSW_APP_POLLING_ENDPOINT": "/health"
+      }
+    }
+  ]
+}
