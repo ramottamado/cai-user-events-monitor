@@ -63,6 +63,18 @@ Env: `PG_HOST`, `PG_DATABASE`, `PG_PASSWORD` (required; the password is a masked
   - the v1 restart URL: with a legacy key it restarts the app but answers 400 and records no user event
 - The app's own CAI API actions (create, restart, update) are recorded as user events.
 
+## Releases
+
+- Releases are GitHub releases on the **public** repo, each with only the wheel attached (no sdist). `v0.1.0` was released on 2026-12-22 (wheel sha256 `1e0f7df1df4406a876742fa3cb5b4234a58b2677c1a5f2ca3e973b5d83259ba7`). Tags are SSH-signed (`git tag -s`), like the commits.
+- Steps (the README's "Making a release" has them too). From a clean `main`, with the version bumped in `pyproject.toml`:
+  - `uv build --wheel` (`dist/` is git-ignored)
+  - before publishing, scan the extracted wheel with `scripts/check_pii.py`'s `check_line` and the denylist, because the repo is public
+  - `git tag -s v<version> -m "User Events Monitor <version>"`, then push the tag
+  - `gh release create v<version> <wheel> --verify-tag`
+  - update the `v0.1.0` URLs and file names in the README's "Install from a wheel", which name a version
+- Chain the steps (`&&`) so that a failed scan stops the tag. On 2026-12-22 a crashed scan script didn't stop the tag push. The scan was rerun and came back clean before the release.
+- The build is reproducible: hatchling fixes the timestamps, and `cai_apps.py deploy . --package-only` from a clean tree gave a wheel byte-identical to the release's. The deploy always rebuilds from the working tree, though: it can't take the release wheel and doesn't record which version it deployed (cai-apps issue `ramottamado/skills#9`). Deploy from a clean checkout of the tag. The launcher installing uv from PyPI unpinned is `ramottamado/skills#10`. Only x86_64 is supported, so the skill's x86_64-only wheel platforms aren't an issue.
+
 ## Git
 
 - Repo on `main`, pushed to the GitHub remote `origin` (`ramottamado/cai-user-events-monitor`, set up 2026-12-22). The history was restarted on 2026-12-22 with one commit, to drop personal data and deployment details from old commits; the earlier history is gone, so don't look for old commits. Author and committer come from the session's `GIT_AUTHOR_*` / `GIT_COMMITTER_*` env vars.
