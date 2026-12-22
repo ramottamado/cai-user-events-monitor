@@ -33,6 +33,46 @@ It runs as a CAI Application and needs no CAI API key, only database access.
 | `UE_LOG_LEVEL` | `INFO` | Log level |
 | `CDSW_APP_PORT` / `UE_PORT` | `8100` | Listen port (`CDSW_APP_PORT` is set by CAI) |
 
+## Releases
+
+Each [release](https://github.com/ramottamado/cai-user-events-monitor/releases) has the app as a wheel (`user_events-<version>-py3-none-any.whl`). It is pure Python; its dependencies (psycopg 3 and psycopg-pool) are installed from PyPI.
+
+### Install from a wheel
+
+Install it as a uv tool, straight from the release:
+
+```bash
+uv tool install https://github.com/ramottamado/cai-user-events-monitor/releases/download/v0.1.0/user_events-0.1.0-py3-none-any.whl
+```
+
+Or download it first, check it against the sha256 shown on the release page, and install the file:
+
+```bash
+gh release download v0.1.0 -R ramottamado/cai-user-events-monitor -p '*.whl'
+sha256sum user_events-0.1.0-py3-none-any.whl
+uv tool install ./user_events-0.1.0-py3-none-any.whl
+```
+
+Then run it with the [configuration](#configuration) above:
+
+```bash
+PG_HOST=... PG_DATABASE=... PG_PASSWORD=... UE_PORT=8100 user-events
+```
+
+To move to another version, install that version's wheel with `uv tool install --force <wheel>`. To remove it, run `uv tool uninstall user-events`. `pip install <wheel>` into a virtual environment also works.
+
+### Making a release
+
+From a clean `main`, with the version set in `pyproject.toml`:
+
+```bash
+uv build --wheel                    # writes dist/user_events-<version>-py3-none-any.whl
+git tag -s v<version> -m "User Events Monitor <version>" && git push origin v<version>
+gh release create v<version> dist/user_events-<version>-py3-none-any.whl --verify-tag --title "User Events Monitor <version>"
+```
+
+The build is reproducible: a clean checkout of a tag gives a wheel identical, byte for byte, to the release's. The [deploy](#deployment) builds its own wheel from the working tree, so deploy from a clean checkout of the release tag to run exactly the released code.
+
 ## Development
 
 ```bash
